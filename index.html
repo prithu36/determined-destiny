@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trader Journal & Coach</title>
+  <meta name="description" content="Journal your trades, build discipline, and manage risk with an AI trading coach." />
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --panel: #131a2a;
+      --line: #22304d;
+      --text: #e7ecf7;
+      --muted: #9aa6bf;
+      --accent: #4fd1c5;
+      --accent2: #7c9cff;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header.hero {
+      position: relative;
+      min-height: 70vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      text-align: center;
+      padding: 4rem 1.25rem;
+    }
+    #hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 720px; }
+    h1 { font-size: clamp(2rem, 5vw, 3.25rem); margin: 0 0 .75rem; letter-spacing: -.02em; }
+    .lede { color: var(--muted); font-size: 1.125rem; margin: 0 0 1.5rem; }
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #05101a;
+      font-weight: 700;
+      padding: .8rem 1.4rem;
+      border-radius: 10px;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    .disclaimer {
+      color: var(--muted);
+      font-size: .8rem;
+      margin-top: 1.25rem;
+    }
+    main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+    @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+    .card h2 { margin: 0 0 .5rem; font-size: 1.25rem; }
+    .card p.sub { color: var(--muted); margin: 0 0 1rem; font-size: .95rem; }
+    label { display: block; font-size: .85rem; color: var(--muted); margin: .6rem 0 .25rem; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: .55rem .65rem;
+      font: inherit;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .row { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
+    .journal-list { margin-top: 1rem; max-height: 320px; overflow-y: auto; }
+    .entry {
+      border-top: 1px solid var(--line);
+      padding: .6rem 0;
+      font-size: .9rem;
+    }
+    .entry .meta { color: var(--muted); font-size: .8rem; }
+    .pos { color: var(--accent); }
+    .neg { color: var(--danger); }
+    .chat-log {
+      height: 340px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: .75rem;
+      margin-bottom: .75rem;
+    }
+    .msg { margin: .5rem 0; padding: .55rem .75rem; border-radius: 10px; max-width: 90%; white-space: pre-wrap; font-size: .95rem; }
+    .msg.user { background: #1d2a46; margin-left: auto; }
+    .msg.bot { background: #142a2a; }
+    .chat-form { display: flex; gap: .5rem; }
+    .chat-form input { flex: 1; }
+    .status { color: var(--muted); font-size: .8rem; min-height: 1.2em; margin-top: .4rem; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .8rem;
+      padding: 2rem 1rem;
+      border-top: 1px solid var(--line);
+    }
+  </style>
+</head>
+<body>
+
+<header class="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-content">
+    <h1>Trade with a plan. Learn from every trade.</h1>
+    <p class="lede">A trading journal and an AI coach focused on psychology and risk management for forex traders.</p>
+    <a class="btn" href="#journal">Start journaling</a>
+    <a class="btn secondary" href="#coach" style="margin-left:.5rem">Talk to Coach</a>
+    <p class="disclaimer">Education only. Trading involves substantial risk of loss. Not financial advice.</p>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+
+    <section class="card" id="journal">
+      <h2>Trading journal</h2>
+      <p class="sub">Log each trade with your reasoning and emotions. Stored in this browser only.</p>
+      <form id="journal-form">
+        <div class="row">
+          <div>
+            <label for="j-date">Date</label>
+            <input type="date" id="j-date" required />
+          </div>
+          <div>
+            <label for="j-pair">Pair</label>
+            <input type="text" id="j-pair" placeholder="EUR/USD" required />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="j-side">Direction</label>
+            <select id="j-side">
+              <option value="long">Long</option>
+              <option value="short">Short</option>
+            </select>
+          </div>
+          <div>
+            <label for="j-risk">Risk % of account</label>
+            <input type="number" id="j-risk" step="0.1" min="0" max="100" placeholder="1" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="j-pnl">Result (R multiple, e.g. -1, 2)</label>
+            <input type="number" id="j-pnl" step="0.1" placeholder="-1" />
+          </div>
+          <div>
+            <label for="j-emotion">Emotion before the trade</label>
+            <input type="text" id="j-emotion" placeholder="calm, anxious, FOMO..." />
+          </div>
+        </div>
+        <label for="j-reason">Why did you take it? Did you follow your plan?</label>
+        <textarea id="j-reason"></textarea>
+        <label for="j-lesson">Lesson</label>
+        <textarea id="j-lesson"></textarea>
+        <p style="margin-top:.75rem"><button class="btn" type="submit">Save entry</button></p>
+      </form>
+      <div id="stats" class="status"></div>
+      <div class="journal-list" id="journal-list"></div>
+    </section>
+
+    <section class="card" id="coach">
+      <h2>AI coach</h2>
+      <p class="sub">Ask about trading psychology, position sizing, drawdowns or journaling. The coach does not give trade signals.</p>
+      <div class="chat-log" id="chat-log">
+        <div class="msg bot">Hi, I'm your coach. What's on your mind: a losing streak, position size, or how to stick to your plan?</div>
+      </div>
+      <form class="chat-form" id="chat-form">
+        <input type="text" id="chat-input" placeholder="Ask the coach..." maxlength="2000" required />
+        <button class="btn" type="submit">Send</button>
+      </form>
+      <div class="status" id="chat-status"></div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  © Trader Journal & Coach. Trading involves substantial risk. Content is educational and not financial advice.
+</footer>
+
+<script type="module">
+  import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+  // ---------- 3D hero (lightweight: one rotating wireframe + particles) ----------
+  const canvas = document.getElementById("hero-canvas");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  camera.position.z = 6;
+
+  const mesh = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.6, 1),
+    new THREE.MeshBasicMaterial({ color: 0x4fd1c5, wireframe: true, transparent: true, opacity: 0.45 })
+  );
+  scene.add(mesh);
+
+  const count = 400;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count * 3; i++) positions[i] = (Math.random() - 0.5) * 14;
+  const particles = new THREE.BufferGeometry();
+  particles.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const points = new THREE.Points(
+    particles,
+    new THREE.PointsMaterial({ color: 0x7c9cff, size: 0.04, transparent: true, opacity: 0.7 })
+  );
+  scene.add(points);
+
+  function resize() {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function animate() {
+    if (!reduceMotion) {
+      mesh.rotation.x += 0.002;
+      mesh.rotation.y += 0.003;
+      points.rotation.y += 0.0008;
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // ---------- Journal (localStorage, per-browser) ----------
+  const KEY = "tjc_journal_v1";
+  const load = () => JSON.parse(localStorage.getItem(KEY) || "[]");
+  const save = (items) => localStorage.setItem(KEY, JSON.stringify(items));
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function renderJournal() {
+    const items = load().sort((a, b) => b.date.localeCompare(a.date));
+    const total = items.reduce((sum, e) => sum + (Number(e.r) || 0), 0);
+    const wins = items.filter((e) => Number(e.r) > 0).length;
+    const winRate = items.length ? Math.round((wins / items.length) * 100) : 0;
+    document.getElementById("stats").textContent =
+      items.length ? `${items.length} trades · win rate ${winRate}% · total ${total.toFixed(1)}R` : "No entries yet.";
+    document.getElementById("journal-list").innerHTML = items.map((e) => `
+      <div class="entry">
+        <div><strong>${esc(e.date)}</strong> · ${esc(e.pair)} · ${esc(e.side)} · risk ${esc(e.risk)}%
+          · <span class="${Number(e.r) >= 0 ? "pos" : "neg"}">${esc(e.r)}R</span></div>
+        <div class="meta">Emotion: ${esc(e.emotion)}</div>
+        <div>${esc(e.reason)}</div>
+        <div class="meta">Lesson: ${esc(e.lesson)}</div>
+        <button class="btn secondary" style="padding:.2rem .6rem;font-size:.75rem;margin-top:.3rem" data-id="${esc(e.id)}">Delete</button>
+      </div>`).join("");
+  }
+
+  document.getElementById("j-date").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("journal-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const entry = {
+      id: crypto.randomUUID(),
+      date: document.getElementById("j-date").value,
+      pair: document.getElementById("j-pair").value.trim().toUpperCase(),
+      side: document.getElementById("j-side").value,
+      risk: document.getElementById("j-risk").value,
+      r: document.getElementById("j-pnl").value,
+      emotion: document.getElementById("j-emotion").value.trim(),
+      reason: document.getElementById("j-reason").value.trim(),
+      lesson: document.getElementById("j-lesson").value.trim(),
+    };
+    const items = load();
+    items.push(entry);
+    save(items);
+    ev.target.reset();
+    document.getElementById("j-date").value = new Date().toISOString().slice(0, 10);
+    renderJournal();
+  });
+  document.getElementById("journal-list").addEventListener("click", (ev) => {
+    const id = ev.target.dataset?.id;
+    if (!id || !confirm("Delete this entry?")) return;
+    save(load().filter((e) => e.id !== id));
+    renderJournal();
+  });
+  renderJournal();
+
+  // ---------- AI coach (calls our backend; API key stays on the server) ----------
+  const history = [];
+  const chatLog = document.getElementById("chat-log");
+  const chatStatus = document.getElementById("chat-status");
+
+  function addMsg(text, who) {
+    const div = document.createElement("div");
+    div.className = `msg ${who}`;
+    div.textContent = text;
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  document.getElementById("chat-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const input = document.getElementById("chat-input");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    addMsg(text, "user");
+    history.push({ role: "user", content: text });
+    chatStatus.textContent = "Coach is typing...";
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history.slice(-12) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      history.push({ role: "assistant", content: data.reply });
+      addMsg(data.reply, "bot");
+    } catch (err) {
+      addMsg(err.message || "Something went wrong. Please try again.", "bot");
+      history.pop();
+    } finally {
+      chatStatus.textContent = "";
+    }
+  });
+</script>
+</body>
+</html>
